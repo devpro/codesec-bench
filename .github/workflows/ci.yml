@@ -19,15 +19,15 @@ permissions:
 jobs:
   markup-lint:
     name: Markup
-    uses: devpro/github-workflow-parts/.github/workflows/reusable-markup-lint.yml@5379b9d0052e3b233ec2e56ba8678e827361b89e
+    uses: devpro/github-workflow-parts/.github/workflows/reusable-markup-lint.yml@398cf79719f90e41e3407bc9f060e297629d800d
 
   validate:
     name: Validate the cases
-    uses: devpro/github-workflow-parts/.github/workflows/reusable-node-quality.yml@5379b9d0052e3b233ec2e56ba8678e827361b89e
+    uses: devpro/github-workflow-parts/.github/workflows/reusable-node-quality.yml@398cf79719f90e41e3407bc9f060e297629d800d
     with:
       custom-tests: node scripts/validate_cases.mjs
       job-name: Validate the cases
-      workflow-parts-version: 5379b9d0052e3b233ec2e56ba8678e827361b89e
+      workflow-parts-version: 398cf79719f90e41e3407bc9f060e297629d800d
 
   scan:
     name: Run every tool against every sample
@@ -46,18 +46,18 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Install Task
-        uses: devpro/github-workflow-parts/actions/task/setup@5379b9d0052e3b233ec2e56ba8678e827361b89e
+        uses: devpro/github-workflow-parts/actions/task/setup@398cf79719f90e41e3407bc9f060e297629d800d
       - name: Install Semgrep and Bandit
         run: |
           python3 -m venv "${RUNNER_TEMP}/venv"
           "${RUNNER_TEMP}/venv/bin/pip" install --quiet --require-hashes -r tools/requirements.txt
           echo "${RUNNER_TEMP}/venv/bin" >> "$GITHUB_PATH"
       - name: Install Opengrep
-        uses: devpro/github-workflow-parts/actions/opengrep/setup@5379b9d0052e3b233ec2e56ba8678e827361b89e
+        uses: devpro/github-workflow-parts/actions/opengrep/setup@398cf79719f90e41e3407bc9f060e297629d800d
       - name: Install Trivy
-        uses: devpro/github-workflow-parts/actions/trivy/setup@5379b9d0052e3b233ec2e56ba8678e827361b89e
+        uses: devpro/github-workflow-parts/actions/trivy/setup@398cf79719f90e41e3407bc9f060e297629d800d
       - name: Install CodeQL
-        uses: devpro/github-workflow-parts/actions/codeql/setup@5379b9d0052e3b233ec2e56ba8678e827361b89e
+        uses: devpro/github-workflow-parts/actions/codeql/setup@398cf79719f90e41e3407bc9f060e297629d800d
       - name: Scan and score
         run: task report
       - name: Keep the report
