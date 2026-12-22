@@ -331,14 +331,22 @@ The bench matches such a finding on the file and the advisory, and `scripts/run_
 
 ## SonarQube
 
-Wired and not measured yet.
+Measured on 26.12.0 Community, with the profile "Sonar way comprehensive".
+
+It detects one expectation of 31: the database password of the Python sample (`python:S2068`), and not the token on the next line.
+It reports none of the planted injections, in any of the three languages.
+
+- `typescript:S4790` reports the MD5 of the TypeScript sample at its line, with CWE-1240, which the case does not accept: a partial detection.
+- Two of its 7 false positives come from security rules, `python:S4502` and `typescript:S5689`, and five from quality rules, which the bench counts as for any tool.
 
 `task scan:one SAMPLE=<sample> TOOL=sonarqube` needs `SONAR_HOST_URL` and `SONAR_TOKEN`, and is skipped without them.
 IstarCI gives both to its jobs, for the server of the machine, as [.istarci.yml](../.istarci.yml) asks.
 The scanner comes with `npm ci`, and `scripts/import_sonarqube.mjs` reads the issues and the hotspots through the API, with the CWE of each rule.
+Community leaves the CWE out of `api/rules/show`, so it is read from the `cwe` facet of `api/rules/search`.
 
-An analysis token may not read the Security Hotspots.
+The analysis token IstarCI gives to a job may not read the Security Hotspots, which needs a user token.
 The scan then says that hotspots are not measured, because a missing finding must not look like a missed one.
+Nothing was hidden in this run: `istarci sonarqube report <project> --all` lists no hotspot in the three projects.
 
 Java and C# are left out: the first needs compiled classes, the second a scanner that drives the build.
 

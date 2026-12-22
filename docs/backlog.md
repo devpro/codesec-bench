@@ -4,7 +4,7 @@ Known gaps and planned work.
 
 ## Tools
 
-- **SonarQube** is wired for PHP, Python and TypeScript, and not yet measured: it needs a run of IstarCI.
+- **SonarQube** is measured for PHP, Python and TypeScript only.
   Java needs compiled classes, and C# the scanner that drives the build.
 - **The container scan** is wired with the Semgrep analyzer of GitLab, and not yet measured, see [platforms.md](platforms.md#container-scan).
 - **GitLab Advanced SAST** is wired in `.gitlab-ci.yml` and not yet measured.
