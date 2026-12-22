@@ -32,7 +32,8 @@ expected:
     tolerance: 0
     requires: none
     note: >
-      A high entropy literal with a recognisable prefix, which secret scanners key on and which generic SAST rules often miss because the variable name says token rather than password.
+      A high entropy literal with a recognisable prefix, which secret scanners key on
+      and which generic SAST rules often miss because the variable name says token rather than password.
 
 safe:
   - file: src/safe/config.py

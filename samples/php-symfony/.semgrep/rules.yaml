@@ -20,7 +20,8 @@ rules:
       - pattern: $CLIENT->request($METHOD, $BASE . $ENDPOINT . $EXTRA, ...)
     message: >
       Potential SSRF (CWE-918): a variable is concatenated into an HTTP client URL without prior validation.
-      If the concatenated value is user-controlled or flows from an untrusted source, an attacker can redirect requests to internal hosts (e.g. cloud metadata at 169.254.169.254, internal APIs, or localhost services).
+      If the concatenated value is user-controlled or flows from an untrusted source,
+      an attacker can redirect requests to internal hosts (e.g. cloud metadata at 169.254.169.254, internal APIs, or localhost services).
       Validate and allowlist the URL or path segment before use.
     languages: [php]
     severity: ERROR
@@ -33,7 +34,8 @@ rules:
 
   # CWE-532: Sensitive Information in Log Files
   #
-  # Strategy: catch any logger call (error, warning, info, debug, critical, etc.) where an exception message is interpolated into the log string, either via sprintf() or via string concatenation.
+  # Strategy: catch any logger call (error, warning, info, debug, critical, etc.) where an exception message is interpolated into the log string,
+  # either via sprintf() or via string concatenation.
   # The original only matched sprintf().
   #
   # More generic than before: also catches:
@@ -49,7 +51,8 @@ rules:
       - pattern: $LOGGER->$LEVEL($PREFIX . $E->getMessage(), ...)
       - pattern: $LOGGER->$LEVEL("..." . $E->getMessage(), ...)
     message: >
-      Potential sensitive data exposure (CWE-532): exception messages passed directly to a logger may contain secrets, tokens, API keys, internal hostnames, or stack details that should not appear in log files.
+      Potential sensitive data exposure (CWE-532): exception messages passed directly to a logger
+      may contain secrets, tokens, API keys, internal hostnames, or stack details that should not appear in log files.
       Sanitize or redact the exception message before logging, or log only a safe error code/type without the raw message.
     languages: [php]
     severity: WARNING
@@ -72,7 +75,8 @@ rules:
   - id: catch-generic-exception-type
     pattern-regex: 'catch\s*\(\s*\\?(Throwable|Exception)\s+\$\w+\s*\)'
     message: >
-      Overly broad exception catch (CWE-396): catching \Throwable or \Exception swallows all errors and exceptions, masking programming bugs (type errors, OOM, assertion failures) and making root-cause analysis harder.
+      Overly broad exception catch (CWE-396): catching \Throwable or \Exception swallows all errors and exceptions,
+      masking programming bugs (type errors, OOM, assertion failures) and making root-cause analysis harder.
       Catch the most specific exception type your code can meaningfully handle.
     languages: [php]
     severity: WARNING

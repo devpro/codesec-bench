@@ -7,7 +7,8 @@ owasp: "A02:2021"
 
 description: >
   Two defects in one small service, both visible in a single expression.
-  DES has a 56 bit effective key and is exhaustively searchable on commodity hardware, and ECB mode leaks structure because identical plaintext blocks produce identical ciphertext blocks.
+  DES has a 56 bit effective key and is exhaustively searchable on commodity hardware,
+  and ECB mode leaks structure because identical plaintext blocks produce identical ciphertext blocks.
   The key itself is a source literal, so anyone with repository access can decrypt everything the service has ever produced.
 
 expected:
