@@ -10,7 +10,7 @@ The pipeline installs the same versions, with the actions of [github-workflow-pa
 ## Installing the tools
 
 ```bash
-# Semgrep 1.180.0 and Bandit 1.9.4 with its SARIF output, with every package they need, each checked against the hashes of tools/requirements.txt
+# Semgrep 1.190.0 and Bandit 1.9.4 with its SARIF output, with every package they need, each checked against the hashes of tools/requirements.txt
 python3 -m venv .venv
 .venv/bin/pip install --require-hashes -r tools/requirements.txt
 export PATH="$PWD/.venv/bin:$PATH"
@@ -18,10 +18,10 @@ export PATH="$PWD/.venv/bin:$PATH"
 mkdir -p "$HOME/.local/bin"
 cd "$(mktemp -d)"
 
-# Opengrep 1.30.2, whose release publishes no checksum file, so the hash is the one the pipeline pins
-curl -fsSL -O https://github.com/opengrep/opengrep/releases/download/v1.30.2/opengrep_manylinux_x86
-echo "a66aa3278457f02b287b985a45b6762aebcaba5000f2689245fd1ed86d1456c7  opengrep_manylinux_x86" | sha256sum --check
-install -m 0755 opengrep_manylinux_x86 "$HOME/.local/bin/opengrep"
+# Opengrep 2.2.0, whose release publishes no checksum file, so the hash is the one the pipeline pins
+curl -fsSL -O https://github.com/opengrep/opengrep/releases/download/v2.2.0/opengrep_linux_x86
+echo "c5c4eaa125fb86348107e90faedee4fb8dfcd69b02eede3d035a7dd798e73a74  opengrep_linux_x86" | sha256sum --check
+install -m 0755 opengrep_linux_x86 "$HOME/.local/bin/opengrep"
 
 # Trivy 0.76.0, checked against the checksums file of its release
 curl -fsSL -O https://github.com/aquasecurity/trivy/releases/download/v0.76.0/trivy_0.76.0_Linux-64bit.tar.gz
@@ -29,7 +29,12 @@ curl -fsSL -O https://github.com/aquasecurity/trivy/releases/download/v0.76.0/tr
 grep " trivy_0.76.0_Linux-64bit.tar.gz$" trivy_0.76.0_checksums.txt | sha256sum --check
 tar -xzf trivy_0.76.0_Linux-64bit.tar.gz trivy && install -m 0755 trivy "$HOME/.local/bin/trivy"
 
-# CodeQL 2.27.2, the bundle of the CLI with its query packs, checked against the checksum file beside it
+# OSV-Scanner 2.8.0, checked against the checksums file of its release
+curl -fsSL -O https://github.com/google/osv-scanner/releases/download/v2.8.0/osv-scanner_linux_amd64
+curl -fsSL https://github.com/google/osv-scanner/releases/download/v2.8.0/osv-scanner_SHA256SUMS | grep " osv-scanner_linux_amd64$" | sha256sum --check
+install -m 0755 osv-scanner_linux_amd64 "$HOME/.local/bin/osv-scanner"
+
+# CodeQL 2.27.7, the bundle of the CLI with its query packs, checked against the checksum file beside it
 curl -fsSL -O https://github.com/github/codeql-action/releases/download/codeql-bundle-v2.27.2/codeql-bundle-linux64.tar.gz
 curl -fsSL -O https://github.com/github/codeql-action/releases/download/codeql-bundle-v2.27.2/codeql-bundle-linux64.tar.gz.checksum.txt
 sha256sum --check codeql-bundle-linux64.tar.gz.checksum.txt
@@ -85,7 +90,9 @@ It was not: it affected Semgrep too, and the accurate statement is that it is ve
 Zero results on the PHP sample with the language pack alone, and still zero with `p/default`, `p/secrets` and `p/owasp-top-ten` added.
 The community column is configured at its broadest in `sample.yaml` precisely so that a zero cannot be blamed on a stingy rule selection.
 
-SSRF detection needs cross-file taint tracking, which is a paid tier feature.
+SSRF detection needs cross-file taint tracking, which is a paid tier feature of Semgrep, and a free one of [Opengrep](#cross-file-taint-reaches-level-4-in-five-languages).
+
+On 1.190.0 the packs report 2 findings on the sample, both on `shell_exec`: the vulnerable call, with another CWE, and its safe counterpart.
 
 ### Pack selection matters enormously on Python
 
@@ -210,7 +217,34 @@ It is the strongest argument in this repository for pairing every case.
 
 ## Opengrep
 
-Measured on 1.22.0.
+### Cross-file taint reaches level 4 in five languages
+
+Measured on 2.2.0, with the taint rules in the `.semgrep/rules.yaml` of each sample.
+
+`--enable-interfile` follows a value across files, for the rules whose options set `interfile: true`.
+Opengrep then reports the sink of the level 4 case in PHP, Python, TypeScript, Java and C#.
+Semgrep OSS 1.190.0, with the same rules, reports none of them through taint, and the PHP one only through a syntactic rule on the concatenation.
+
+It does not judge a guard: in each of the five samples it reports the guarded sink of the level 5 case, and the correctly guarded counterpart as well.
+
+The rules name the sources and the sinks of the frameworks, and never a function of the sample.
+They were still written for these samples, so the result measures the engine, not what a team gets without writing rules.
+
+### The project root decides whether Python imports resolve
+
+Opengrep resolves a Python import from the project root, which is the git repository by default.
+The modules of the Python sample are in `src`, so the scan finds nothing across files, without a warning:
+
+Command                                 | Findings on `python-flask`
+----------------------------------------|---------------------------
+`--enable-interfile`                    | 0
+`--enable-interfile --project-root=src` | 5
+
+The four other samples give the same findings with both.
+
+### The same rules give the same findings inside one file
+
+Measured on 1.22.0, with the syntactic rules of the PHP sample alone.
 
 Opengrep scores identically to Semgrep with the same custom rules: 3 of 5 detected, 1 false positive.
 It is a drop-in replacement for this workload, with the same rule format, the same `--config` flag and the same SARIF output.
@@ -284,6 +318,29 @@ Measured on 8.30.1, run by IstarCI on each push and by hand on single commits.
 On `0fa7de2`, the commit that added the Python sample, the `stripe-access-token` rule reports the `sk_live_` token three times: `src/config.py:9`, the case README and `docs/tool-notes.md`.
 On `4c7fa60`, which deleted a SARIF file holding the same token, it reports nothing, while GitGuardian raised an incident on that commit.
 A secret that is only removed by a commit is therefore seen by GitGuardian and not by gitleaks.
+
+## OSV-Scanner
+
+Measured on 2.8.0, dependency scanning only.
+
+It detects the six vulnerable dependencies Trivy detects.
+Unlike Trivy, it reads the `PackageReference` of a `.csproj` without a lock file.
+
+Its SARIF names the manifest without a line, and with the absolute path of the machine.
+The bench matches such a finding on the file and the advisory, and `scripts/run_scan.sh` removes the path.
+
+## SonarQube
+
+Wired and not measured yet.
+
+`task scan:one SAMPLE=<sample> TOOL=sonarqube` needs `SONAR_HOST_URL` and `SONAR_TOKEN`, and is skipped without them.
+IstarCI gives both to its jobs, for the server of the machine, as [.istarci.yml](../.istarci.yml) asks.
+The scanner comes with `npm ci`, and `scripts/import_sonarqube.mjs` reads the issues and the hotspots through the API, with the CWE of each rule.
+
+An analysis token may not read the Security Hotspots.
+The scan then says that hotspots are not measured, because a missing finding must not look like a missed one.
+
+Java and C# are left out: the first needs compiled classes, the second a scanner that drives the build.
 
 ## Trivy
 

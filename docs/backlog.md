@@ -4,54 +4,37 @@ Known gaps and planned work.
 
 ## Tools
 
+- **SonarQube** is wired for PHP, Python and TypeScript, and not yet measured: it needs a run of IstarCI.
+  Java needs compiled classes, and C# the scanner that drives the build.
+- **The container scan** is wired with the Semgrep analyzer of GitLab, and not yet measured, see [platforms.md](platforms.md#container-scan).
 - **GitLab Advanced SAST** is wired in `.gitlab-ci.yml` and not yet measured.
-  It is the highest value pending item: Ultimate tier, cross-function and cross-file taint, and it supports every language in the corpus including PHP.
-  It is the first tool able to attempt all 23 cases, and the direct test of the level 4 claim.
-- **CodeQL** is wired both locally, at `security-extended`, and in `.github/workflows/codeql.yml` at the default suite.
-  Neither has run: the CLI is not installed. `docs/tool-notes.md` has the install command.
-  The two configurations answer different questions and are expected to disagree, see `docs/platforms.md`.
-- **A dependency scanning case.**
-  The `sca` category exists in the case format and no case uses it, because no sample pins a knowingly vulnerable dependency.
-  Both platforms run dependency scanning already, so this is the cheapest new category to add.
-
-- **Bandit** is configured for the Python sample but not installed, so it has no column.
-  `pipx install bandit`, then `task scan` and `task score`.
-- **Custom rules for the Python and TypeScript samples.**
-  The `semgrep-custom` column is PHP only.
-  Writing rules for those cases would show how far a determined rule author gets at levels 3 to 5, which is the question the PHP sample already answers for level 4.
-- **Nothing validates the tool map in `sample.yaml` against the tools the runner knows.**
-  A typo is currently a silent skip, unlike an unresolvable rule pack, which now fails loudly.
-- **SonarQube Community** needs a running server, so it does not fit the single command scan model used by the other tools.
-  It needs its own task that starts the server, scans, then reads issues and hotspots through the API.
-  Hotspots are not returned by `/api/issues/search` and need `/api/hotspots/search`.
-  SonarQube is published by SonarSource rather than by GitHub or Docker, so running it locally needs an explicit decision from the repository owner.
+  It supports every language in the corpus, and is the direct comparison for the cross-file results of CodeQL and Opengrep.
+- **CodeQL** is measured at `security-extended`.
+  The default suite of `.github/workflows/codeql.yml` is not scored, because its results stay on GitHub, see [platforms.md](platforms.md#codeql).
+- **Wiz CLI** has a binary with a published SHA256, and needs credentials.
+  Whether its scan of a directory covers source code is to be confirmed.
 - **Snyk Code** has a free tier worth measuring, unlike the other commercial tools.
+- **SpotBugs with find-sec-bugs** for `java-spring`, and **Roslyn security analysers** for `dotnet-aspnet`, both analyse compiled output.
+
+## Rules
+
+- The custom rules cover dataflow only.
+  Rules for the secrets, the weak cryptography and the prototype pollution would show how far a rule author gets on the rest.
+- No rule tells a guard that holds from one that does not, which is what level 5 asks.
+
+## Scoring
+
+- A taint engine reports where a flow ends, and names its start in the `codeFlows` of the SARIF, which the scorer does not read.
+  Reading them would show whether a tool that misses `ssrf-source` knows the source.
 
 ## Samples
 
-All five planned languages are done.
-Further samples are lower value than adding tools: the ladder result is now replicated four times and another language is unlikely to change it.
+Another language is lower value than another tool, because the ladder result is replicated in five of them.
 
-Each new sample needs cases spread across the difficulty ladder.
-`python-flask` and `typescript-express` both cover levels 1 to 5 and are the template to follow.
-`php-symfony` has nothing at level 3 or 5.
+- A hardcoded credential at level 1 in `php-symfony`, the only sample without one.
+- The `unexpected` count stays useful only if samples grow ordinary code alongside the planted defects.
 
-**SpotBugs with find-sec-bugs** is the obvious next tool for `java-spring`, and **Roslyn security analysers** for `dotnet-aspnet`.
-Both analyse compiled output. Both samples now carry a real `pom.xml` and `.csproj`, and both are verified to build locally.
+## Categories
 
-## Case coverage
-
-Missing from `php-symfony`, and worth adding there rather than in a new sample:
-
-- A level 3 case, dataflow across functions inside one file.
-- A level 5 case, either a guard that looks like a sanitizer but is not, or a framework binding acting as a taint source.
-- A hardcoded credential case at level 1, which would calibrate the low end the way `python-flask` does.
-
-## Harness
-
-- No SCA, secrets or IaC case exists yet, so those branches of the case format are unexercised.
-  The Python `hardcoded-credential` case is the closest thing and is still categorised as `sast`.
-- The `unexpected` column is zero everywhere.
-  It stays useful only if samples grow ordinary code alongside the planted defects, which none currently do.
-- `scripts/run_scan.sh` reads tool configuration from `sample.yaml`, but nothing validates that map against the tools the runner actually knows.
-  A typo in a tool name is currently a silent skip.
+No secrets or IaC case exists, so those branches of the case format are unexercised.
+The Python `hardcoded-credential` case is the closest thing, and is categorised as `sast`.

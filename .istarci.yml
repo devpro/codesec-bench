@@ -1,0 +1,11 @@
+runner:
+  # gives the container scan a rootless Docker daemon of its own, deleted with the job, so that a third-party image never reaches the daemon of the workstation
+  # checks.images.untrusted of ~/.istarci/config.yml has to name the same job, see docs/platforms.md
+  isolatedDocker: ["container-scan*"]
+  # gives the scan the SonarQube of the machine, with the profile that holds the most rules, as the other tools run at their broadest
+  sonarqube:
+    profile: Sonar way comprehensive
+    projects:
+      - codesec-bench-php-symfony
+      - codesec-bench-python-flask
+      - codesec-bench-typescript-express

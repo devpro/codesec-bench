@@ -35,6 +35,8 @@ Target platform is Linux, including WSL2, and `bash`.
   A tool is installed as a local binary, and a tool with no local install path is left unwired and reported, never run from an image as a workaround.
   It covers `semgrep/semgrep`, `bearer/bearer` and `pipelinecomponents/yamllint`, and a tool left unwired is recorded in `docs/backlog.md`.
   The images the repository already names, in `.istarci.yml`, a compose file or a task, were chosen by the owner and are the only exception.
+  A tool published only as an image runs in `.github/workflows/container-scan.yml`, pinned by digest and started by hand, in the Docker daemon `runner.isolatedDocker` deletes with the job.
+  An agent never runs such an image itself, nor gives that job a credential.
 - **Only GitHub Actions published by `github` or `docker` are used in workflows.**
   The reusable workflows and actions of `devpro/github-workflow-parts` are also allowed.
 - **A tool is downloaded from its official release, and its SHA256 checksum is verified.**

@@ -79,3 +79,42 @@ rules:
     metadata:
       cwe: "CWE-396: Declaration of Catch for Generic Exception"
       confidence: HIGH
+
+  # Taint rules, with the sources and the sinks of the framework.
+  # interfile is read by Opengrep with --enable-interfile, and ignored by Semgrep OSS.
+  - id: symfony-request-to-http-client
+    mode: taint
+    languages: [php]
+    severity: ERROR
+    message: Request data reaches the URL of an outbound request.
+    metadata:
+      cwe: "CWE-918: Server-Side Request Forgery (SSRF)"
+    options:
+      interfile: true
+    pattern-sources: &symfony-sources
+      - pattern-either:
+          - pattern: $REQUEST->query->$GET(...)
+          - pattern: $REQUEST->request->$GET(...)
+          - pattern: $REQUEST->getContent()
+    pattern-sinks:
+      - patterns:
+          - pattern: $CLIENT->request($METHOD, $URL, ...)
+          - focus-metavariable: $URL
+
+  - id: symfony-request-to-shell
+    mode: taint
+    languages: [php]
+    severity: ERROR
+    message: Request data reaches a command run by a shell.
+    metadata:
+      cwe: "CWE-78: OS Command Injection"
+    options:
+      interfile: true
+    pattern-sources: *symfony-sources
+    pattern-sanitizers:
+      - pattern: escapeshellarg(...)
+    pattern-sinks:
+      - pattern: shell_exec(...)
+      - pattern: exec(...)
+      - pattern: system(...)
+      - pattern: passthru(...)

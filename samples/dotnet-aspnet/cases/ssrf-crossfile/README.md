@@ -20,24 +20,13 @@ using HttpResponseMessage response = await _httpClient.GetAsync(target);
 An attacker chooses the host.
 Pointing it at `http://169.254.169.254/` returns cloud instance credentials from inside the network boundary.
 
-## The four language result
+## What measuring it revealed
 
-Ecosystem          | Free tool maturity | ssrf-source | ssrf-sink
--------------------|--------------------|-------------|----------
-php-symfony        | Weak               | no          | no
-typescript-express | Strong             | no          | no
-java-spring        | Strongest          | no          | no
-dotnet-aspnet      | Strong             | no          | no
+Opengrep reports the sink, with the taint rules of the sample.
+Semgrep OSS, with the same rules, reports neither end, and CodeQL misses the flow in C# alone, among the four languages it reads.
 
-Eight expectations, four ecosystems, one framework each, zero detections.
-
-The first miss was arguable.
-Four independent measurements spanning the full range of free tool maturity are not.
-
-**Cross-file taint tracking is the boundary between the free and the commercial tier.**
-No amount of rule writing crosses it, because the rules are not the limitation: the analysis does not follow values across file boundaries at all.
-
-This is the single most reproducible result in the repository, and it is the one worth quoting to anyone deciding whether free SAST is sufficient.
+Opengrep leaves the safe counterpart alone, because the value it requests is the `Uri` that `TryCreate` returns, and no longer the parameter.
+That is a limit of the propagation rather than a judgement of the guard: it reports the counterpart of the four other samples.
 
 ## The safe counterpart
 

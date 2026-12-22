@@ -1,0 +1,40 @@
+id: php-symfony/command-injection-helper
+title: Command injection where a private helper builds the shell string
+category: sast
+difficulty: 3
+cwe: [CWE-78]
+owasp: "A03:2021"
+
+description: >
+  A query parameter is joined into a command string by a private helper, and the action passes the returned string to shell_exec.
+  A semicolon in the name starts a second command.
+  The source, the construction and the sink are in two methods of the same class, so seeing the flow means following an argument and a return value without leaving the file.
+
+expected:
+  - id: shell-execution
+    cwe: [CWE-78]
+    severity: critical
+    file: src/Controller/ReportController.php
+    line: 29
+    anchor: "shell_exec($command)"
+    tolerance: 2
+    requires: none
+    note: >
+      shell_exec on a variable is a syntactic pattern, which a rule can flag without knowing where the value comes from.
+      The safe counterpart makes the same call, so it tells the two apart.
+
+  - id: command-construction
+    cwe: [CWE-78, CWE-77]
+    severity: critical
+    file: src/Controller/ReportController.php
+    line: 41
+    anchor: "' --format pdf --input ' . $name"
+    tolerance: 2
+    requires: cross-function-taint
+    note: >
+      Nothing about this line is dangerous in isolation, it is an ordinary concatenation.
+      Flagging it requires knowing the caller passes the result to a shell.
+
+safe:
+  - file: src/Safe/SafeReportController.php
+    note: The same helper and the same shell_exec call, with the value quoted by escapeshellarg.

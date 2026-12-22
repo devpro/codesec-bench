@@ -10,19 +10,19 @@ It is the ecosystem where free tools have had the longest to get good, which mak
 
 ## Cases
 
-Case                                                      | Difficulty               | CWE              | Requires
-----------------------------------------------------------|--------------------------|------------------|-----------------------------
-[weak-crypto-and-secret](cases/weak-crypto-and-secret/)   | 1 syntax                 | CWE-327, CWE-798 | Nothing, single expressions
-[sql-injection-concat](cases/sql-injection-concat/)       | 2 intra-procedural       | CWE-89           | Dataflow inside one method
-[xxe-parser-helper](cases/xxe-parser-helper/)             | 3 cross-function         | CWE-611          | A builder across two methods
-[ssrf-crossfile](cases/ssrf-crossfile/)                   | 4 cross-file             | CWE-918          | A call into another class
-[regex-guard-unanchored](cases/regex-guard-unanchored/)   | 5 framework or sanitizer | CWE-918          | Judging a regex application
+Case                                                    | Difficulty               | CWE              | Requires
+--------------------------------------------------------|--------------------------|------------------|-----------------------------
+[weak-crypto-and-secret](cases/weak-crypto-and-secret/) | 1 syntax                 | CWE-327, CWE-798 | Nothing, single expressions
+[sql-injection-concat](cases/sql-injection-concat/)     | 2 intra-procedural       | CWE-89           | Dataflow inside one method
+[xxe-parser-helper](cases/xxe-parser-helper/)           | 3 cross-function         | CWE-611          | A builder across two methods
+[ssrf-crossfile](cases/ssrf-crossfile/)                 | 4 cross-file             | CWE-918          | A call into another class
+[regex-guard-unanchored](cases/regex-guard-unanchored/) | 5 framework or sanitizer | CWE-918          | Judging a regex application
 
 Run `task report` to see which tools find these cases, as in the [example run](../../README.md#example-run).
 
 ## What this sample confirms
 
-Three of ten expected findings are detected, and every one of them is reachable by matching a shape rather than following a value:
+Semgrep community rules detect three of the ten expected findings of the source code, and every one of them is reachable by matching a shape rather than following a value:
 
 - `Cipher.getInstance("DES/ECB/PKCS5Padding")`, a named broken algorithm
 - `statement.executeQuery(sql)`, a non-literal reaching a SQL sink
@@ -32,9 +32,9 @@ Everything requiring a value to be followed across a method or a file is missed.
 
 The sample exists to make three claims replicate rather than rest on one measurement:
 
-**The cross-file SSRF wall holds in Java.**
-The identical CWE-918 flow is now planted in PHP, TypeScript and Java, and missed in all three.
-Java has the strongest free tooling here, so the wall is a property of the analysis, not of the ecosystem.
+**The cross-file SSRF wall of community rules holds in Java.**
+The identical CWE-918 flow is planted in every language, and community rules miss it in all of them.
+CodeQL and Opengrep report its end in Java, so the wall is a property of the engine, not of the ecosystem.
 
 **Hardcoded secrets without a vendor prefix are missed in a third language.**
 `SIGNING_KEY = "reporting-signing-key-2024"` goes unreported, as `DATABASE_PASSWORD` does in Python and `JWT_SIGNING_SECRET` does in TypeScript.

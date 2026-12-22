@@ -1,0 +1,21 @@
+id: php-symfony/vulnerable-dependency
+title: Guzzle pinned to a release with a known cookie disclosure advisory
+category: sca
+difficulty: 1
+cwe: [CWE-1395, CWE-200]
+
+description: >
+  composer.json pins guzzlehttp/guzzle 7.4.2, which is affected by CVE-2022-29248: the cookie middleware accepts a cookie set by a server for another domain.
+
+  The advisory is matched on the version of composer.lock, which is why the sample commits it.
+
+expected:
+  - id: guzzle-cookie-domain
+    cwe: [CWE-1395, CWE-200, CWE-565]
+    advisory: [CVE-2022-29248, GHSA-cwmx-hcrq-mhc3]
+    severity: high
+    file: composer.lock
+    line: 10
+    anchor: '"name": "guzzlehttp/guzzle"'
+    tolerance: 2
+    requires: none

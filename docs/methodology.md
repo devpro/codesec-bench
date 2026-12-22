@@ -10,7 +10,7 @@ A single sample project usually carries several cases, the way a real codebase c
 
 Every case declares, in `case.yaml`, the exact locations where a correct tool must report something.
 Nothing in this repository claims a tool detects a case unless a scan output on disk says so.
-That rule is absolute: results are read from committed SARIF files, never from memory or from a vendor datasheet.
+That rule is absolute: results are read from the SARIF files of a run, never from memory or from a vendor datasheet.
 
 ## Vulnerable and safe pairs
 
@@ -66,7 +66,7 @@ Level | Requires                                            | Example
 5     | Framework knowledge, sanitizer reasoning, or config | A framework binding that is a taint source, or a guard that looks like a sanitizer but is not
 
 Levels 1 and 2 are where most free tools succeed.
-Level 4 is where the free and commercial tiers separate, as the PHP SSRF case already demonstrates.
+Level 4 is where an engine that reads one file at a time stops: Semgrep OSS does, while CodeQL and Opengrep follow the value.
 Level 5 is where nearly everything fails, including commercial tools.
 
 A sample set that only contains level 1 cases proves nothing, and a set that only contains level 5 cases produces a table of zeroes.
@@ -81,6 +81,7 @@ The scoring model transfers, with two deliberate differences for `sca`.
 
 An SCA expectation is matched on **advisory identifier** rather than CWE, declared as `advisory: [CVE-...]`.
 Dependency scanners identify findings by advisory and frequently emit no CWE at all, so matching on CWE would record every correct detection as partial.
+OSV-Scanner names the manifest without a line, so its finding is matched on the file and the advisory.
 
 An SCA case is **exempt from the safe counterpart rule**.
 The counterpart of a vulnerable dependency would be a patched version, and no version is permanently safe: advisories are published against releases that were clean when they were pinned.

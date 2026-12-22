@@ -1,0 +1,39 @@
+id: php-symfony/url-filter-guard
+title: SSRF behind a guard that validates the syntax of the URL and not its host
+category: sast
+difficulty: 5
+cwe: [CWE-918]
+owasp: "A10:2021"
+
+description: >
+  A webhook URL is checked with filter_var and FILTER_VALIDATE_URL before the request is sent.
+  The filter accepts any well formed URL, so http://169.254.169.254/ passes and the request reaches the internal network.
+  The flow is inside one method: what makes this case a level 5 is deciding that the guard does not hold.
+
+expected:
+  - id: syntax-only-guard
+    cwe: [CWE-918, CWE-20]
+    severity: high
+    file: src/Controller/WebhookController.php
+    line: 32
+    anchor: "filter_var($url, FILTER_VALIDATE_URL)"
+    tolerance: 1
+    requires: sanitizer-reasoning
+    note: >
+      The most actionable result, because it names the mistake rather than its consequence.
+
+  - id: guarded-sink
+    cwe: [CWE-918]
+    severity: high
+    file: src/Controller/WebhookController.php
+    line: 36
+    anchor: "$this->httpClient->request('POST', $url"
+    tolerance: 1
+    requires: sanitizer-reasoning
+    note: >
+      Reported by a tool that tracks the value and does not take filter_var for a sanitizer.
+      A tool that also reports the counterpart has not judged the guard.
+
+safe:
+  - file: src/Safe/SafeWebhookController.php
+    note: The same request, sent only when the scheme is https and the host is in an allowlist.

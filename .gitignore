@@ -150,9 +150,6 @@ vendor/
 **/var/log/
 **/public/bundles/
 
-# Composer
-composer.lock
-
 # PHPUnit
 .phpunit.result.cache
 coverage/

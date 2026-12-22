@@ -19,11 +19,11 @@ Run `task report` to see which tools find these cases, as in the [example run](.
 
 ## What this sample shows
 
-Two of ten expected findings are detected, and **one of them should not be believed**.
+Semgrep community rules detect two of the ten expected findings of the source code, and **one of them should not be believed**.
 
 ### The level 5 result is an artefact
 
-`path-guard-startswith/guarded-read` is the only level 5 expectation recorded as detected anywhere in this repository.
+`path-guard-startswith/guarded-read` is the only level 5 expectation community rules are recorded as detecting in this repository.
 
 The rule responsible, `unsafe-path-combine`, also fires on `src/Safe/SafeReportFileService.cs`, which is correctly guarded.
 It flags path operations indiscriminately and is not reading the guard at all.

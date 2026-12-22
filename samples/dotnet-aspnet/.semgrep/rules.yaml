@@ -1,0 +1,71 @@
+# Taint rules of the sample, run by Semgrep (semgrep-custom) and by Opengrep with cross-file analysis (opengrep).
+# They name the sources and the sinks of the frameworks, never the functions of the sample, so that they measure the engine and not knowledge of the code.
+# interfile is read by Opengrep with --enable-interfile, and ignored by Semgrep OSS.
+rules:
+  - id: aspnet-request-to-sql
+    mode: taint
+    languages: [csharp]
+    severity: ERROR
+    message: Request data reaches the text of a SQL statement.
+    metadata:
+      cwe: "CWE-89: SQL Injection"
+    options:
+      interfile: true
+    pattern-sources: &aspnet-sources
+      - patterns:
+          - pattern-either:
+              - pattern-inside: $RET $METHOD(..., [FromQuery] $TYPE $VALUE, ...) { ... }
+              - pattern-inside: $RET $METHOD(..., [FromBody] $TYPE $VALUE, ...) { ... }
+          - focus-metavariable: $VALUE
+    pattern-sinks:
+      - patterns:
+          - pattern: new SqlCommand($SQL, ...)
+          - focus-metavariable: $SQL
+
+  - id: aspnet-request-to-http-client
+    mode: taint
+    languages: [csharp]
+    severity: ERROR
+    message: Request data reaches the URL of an outbound request.
+    metadata:
+      cwe: "CWE-918: Server-Side Request Forgery (SSRF)"
+    options:
+      interfile: true
+    pattern-sources: *aspnet-sources
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $CLIENT.GetAsync($URL, ...)
+              - pattern: $CLIENT.PostAsync($URL, ...)
+              - pattern: $CLIENT.GetStringAsync($URL, ...)
+          - focus-metavariable: $URL
+
+  - id: aspnet-request-to-file-path
+    mode: taint
+    languages: [csharp]
+    severity: ERROR
+    message: Request data reaches the path of a file.
+    metadata:
+      cwe: "CWE-22: Path Traversal"
+    options:
+      interfile: true
+    pattern-sources: *aspnet-sources
+    pattern-sinks:
+      - patterns:
+          - pattern: File.$READ($PATH, ...)
+          - focus-metavariable: $PATH
+
+  - id: aspnet-request-to-xml-parser
+    mode: taint
+    languages: [csharp]
+    severity: ERROR
+    message: Request data reaches an XML parser.
+    metadata:
+      cwe: "CWE-611: XML External Entity Reference"
+    options:
+      interfile: true
+    pattern-sources: *aspnet-sources
+    pattern-sinks:
+      - patterns:
+          - pattern: $DOCUMENT.LoadXml($XML)
+          - focus-metavariable: $XML

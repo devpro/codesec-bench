@@ -15,7 +15,13 @@ export const SCHEMA_PATH = join(REPO_ROOT, "schema", "case.schema.json");
 
 export const DEFAULT_TOLERANCE = 3;
 
-const CWE_PATTERN = /CWE[-_ ]?(\d+)/gi;
+/** The tools scripts/run_scan.sh knows, read from the Taskfile, so that the list is written once. */
+export function knownTools() {
+  const taskfile = yaml.load(readFileSync(join(REPO_ROOT, "Taskfile.yml"), "utf8"));
+  return taskfile.vars.TOOLS.split(/\s+/).filter(Boolean);
+}
+
+const CWE_PATTERN = /CWE[-_ :]?(\d+)/gi;
 
 // SCA tools identify a finding by advisory, not by weakness class.
 // Trivy emits no CWE at all, so matching an SCA expectation on CWE would classify every correct detection
@@ -72,7 +78,9 @@ export function extractAdvisories(...blobs) {
 }
 
 export function matchesLocation(expectation, file, line) {
-  return samePath(file, expectation.file) && Math.abs(line - expectation.line) <= expectation.tolerance;
+  if (!samePath(file, expectation.file)) return false;
+  // A dependency scanner may name the manifest and no line in it, and the advisory then decides, which the caller checks.
+  return line === null || Math.abs(line - expectation.line) <= expectation.tolerance;
 }
 
 export function safeContains(safe, file, line) {
@@ -182,8 +190,9 @@ export function loadSarif(path, tool) {
         const physical = location.physicalLocation ?? {};
         const uri = physical.artifactLocation?.uri;
         const line = physical.region?.startLine;
-        if (!uri || line === undefined) continue;
-        findings.push({ tool, ruleId, file: uri, line: Number(line), cwe, advisories, message });
+        if (!uri) continue;
+        // keeps a finding without a line, because OSV-Scanner reports a dependency by its manifest alone
+        findings.push({ tool, ruleId, file: uri, line: line === undefined ? null : Number(line), cwe, advisories, message });
       }
     }
   }

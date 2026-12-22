@@ -3,7 +3,8 @@ version: '3'
 vars:
   SAMPLES:
     sh: ls -d samples/*/ 2>/dev/null | xargs -n1 basename | tr '\n' ' '
-  TOOLS: semgrep-community semgrep-custom opengrep codeql trivy bandit
+  # read by scripts/validate_cases.mjs too, which refuses any other name in a sample.yaml
+  TOOLS: semgrep-community semgrep-custom opengrep codeql trivy osv-scanner bandit sonarqube
 
 tasks:
   default:

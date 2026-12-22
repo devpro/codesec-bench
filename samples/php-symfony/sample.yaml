@@ -14,6 +14,9 @@ scan_roots:
 # The community column is measured at its broadest rather than at its narrowest, so that a zero here cannot be blamed on a stingy rule selection.
 # p/default, p/secrets and p/owasp-top-ten add nothing on this sample: the result is zero with the language pack alone and zero with all five.
 tools:
+  trivy: []
+  osv-scanner: []
+  sonarqube: []
   semgrep-community:
     - --config=p/default
     - --config=p/php
@@ -23,3 +26,6 @@ tools:
     - --config=.semgrep/rules.yaml
   opengrep:
     - --config=.semgrep/rules.yaml
+    - --enable-interfile
+    # Opengrep resolves an import from the project root, the git repository by default, where the modules of the sample are not found.
+    - --project-root=src

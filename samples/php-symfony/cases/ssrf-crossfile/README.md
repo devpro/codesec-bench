@@ -41,4 +41,5 @@ That is precisely what the repository's own custom Semgrep rule does, and a run 
 ## Measured results
 
 Run `task report` to see which tools find it, as in the [example run](../../../../README.md#example-run).
-At the time of writing, no free tool detects `ssrf-source`.
+Opengrep follows the value from the controller, and reports it at the sink.
+No tool measured reports `ssrf-source`, because a taint engine reports where a flow ends.

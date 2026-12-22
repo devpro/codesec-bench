@@ -53,8 +53,10 @@ This is a security repository, so a genuinely leaked credential is a real risk, 
 
 - Planted secrets live in a sample's `src/`, never in a real configuration file that something might load.
 - They stay realistic, because realism is the measurement.
-- A vendor shaped credential will block the push. Record the bypass, do not weaken the sample.
-- Note which detector caught it. That is a free measurement from a tool the bench cannot otherwise run.
+- A vendor shaped credential will block the push.
+  Record the bypass, do not weaken the sample.
+- Note which detector caught it.
+  That is a free measurement from a tool the bench cannot otherwise run.
 
 ### CodeQL
 
@@ -81,24 +83,20 @@ Group: `gitlab.com/devpro-labs`, on an Ultimate open source licence.
 
 `.gitlab-ci.yml` enables it with `GITLAB_ADVANCED_SAST_ENABLED: 'true'`.
 
-Advanced SAST performs **cross-function and cross-file taint analysis**, which is precisely the capability every level 4 case in this repository is constructed to require, and which no free tool measured so far possesses.
+Advanced SAST performs **cross-function and cross-file taint analysis**, which is precisely the capability every level 4 case in this repository is constructed to require.
+CodeQL and Opengrep have it too, so the three can be compared.
 
 It also supports every language in the corpus: C#, Java, JavaScript, TypeScript, PHP, Python.
-That makes it the first tool able to attempt all 23 cases.
-
 This repository previously recorded that Advanced SAST did not cover PHP.
 That was inherited from older documentation and is now wrong: PHP is supported, with documented limitations around dynamic file inclusion and case-insensitive name resolution.
 
 ### What it is expected to change
 
-The strongest claim in this repository is that **level 4 is unreachable**, based on eight expectations across four ecosystems with zero detections.
-
-That claim is explicitly about the free tier.
-Advanced SAST is the paid tier built to cross exactly that boundary, so the interesting outcome is not whether it scores higher, but **how much higher, and at which level it stops.**
+CodeQL and Opengrep already report the end of level 4 flows, so the first question is whether Advanced SAST also does without a rule written for the sample.
 
 Level 5 is the real question.
-Judging whether a guard is adequate is a different problem from following a value, and cross-file taint does not obviously solve it.
-A tool that reaches level 4 and stops at level 5 would sharpen the ladder considerably.
+Judging whether a guard is adequate is a different problem from following a value.
+Opengrep reports the guarded sink and its correct counterpart alike, so a tool that reports only the first would be the first to separate them in every language.
 
 ### Results are converted, not screenshotted
 
@@ -113,6 +111,31 @@ Wired but not yet measured.
 The pipeline has not run, so no summary has an Advanced SAST row yet.
 Nothing in this repository claims a result before a scan output exists to back it.
 
+## Container scan
+
+`.github/workflows/container-scan.yml` runs a tool that is published only as an image, and starts only by hand.
+Its first tool is the Semgrep analyzer of the free tier of GitLab, whose rules are maintained by GitLab and are in no registry pack.
+
+- The image is pinned by digest, and the container gets the samples read-only, no network, no capability and no credential.
+- On GitHub, the Docker daemon is the one of the virtual machine.
+- In a local run, `runner.isolatedDocker` of [.istarci.yml](../.istarci.yml) gives the job a rootless daemon, deleted with the job.
+  `~/.istarci/config.yml` has to name the job under `checks.images.untrusted` before the first run, or the image check pulls the image into the daemon of the workstation.
+- The barrier is the user namespace of the kernel, which is enough for the image of a known publisher, not for a hostile one.
+
+```yaml
+checks:
+  images:
+    untrusted:
+      - repo: <path of the repository>
+        jobs: ["container-scan*"]
+```
+
+```bash
+istarci run --workflow container-scan.yml
+```
+
+It is not measured yet.
+
 ## Other platform features worth using
 
 The samples are built for SAST, but the corpus supports more.
@@ -120,10 +143,7 @@ The samples are built for SAST, but the corpus supports more.
 Feature                          | Platform | Status
 ---------------------------------|----------|--------------------------------------------------------------
 Secret detection                 | Both     | Measured incidentally through push protection and GitGuardian
-Dependency scanning              | GitLab   | Template included, no vulnerable dependency planted yet
+Dependency scanning              | GitLab   | Template included, a case of vulnerable dependencies in each sample
 Container scanning               | Both     | No image built yet
 Security dashboard, MR widgets   | GitLab   | Available once a pipeline runs
 Code scanning alerts, PR reviews | GitHub   | Available once the workflow runs
-
-Dependency scanning is the most valuable gap.
-The case format already reserves an `sca` category, and no case uses it, because no sample pins a knowingly vulnerable dependency.

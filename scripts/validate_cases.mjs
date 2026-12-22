@@ -2,11 +2,12 @@
 //
 // Validate every case manifest.
 //
-// Three checks, in order of how often each one catches a real problem:
+// Four checks, in order of how often each one catches a real problem:
 //
 //   1. The manifest matches schema/case.schema.json.
 //   2. Every file referenced by an expectation or a safe range exists.
 //   3. Every anchor string still sits on the line the manifest claims.
+//   4. Every tool named in a sample.yaml is one the runner knows, because a typo would be a silent skip.
 //
 // Check 3 is the important one.
 // Line numbers rot the moment a sample is edited, and a stale line silently turns a detection into a miss, which would then be published as a tool failure.
@@ -15,7 +16,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { join, relative } from "node:path";
 // The schema is draft 2020-12, which the default Ajv entry point does not support.
 import Ajv from "ajv/dist/2020.js";
-import { REPO_ROOT, SCHEMA_PATH, loadSamples } from "./bench.mjs";
+import { REPO_ROOT, SCHEMA_PATH, knownTools, loadSamples } from "./bench.mjs";
 
 function readLine(path, number) {
   if (!existsSync(path)) return null;
@@ -30,8 +31,13 @@ const validate = ajv.compile(schema);
 const errors = [];
 const seenIds = new Map();
 let caseCount = 0;
+const tools = knownTools();
 
 for (const sample of loadSamples()) {
+  for (const tool of Object.keys(sample.tools)) {
+    if (!tools.includes(tool)) errors.push(`samples/${sample.id}/sample.yaml: unknown tool '${tool}', known tools: ${tools.join(", ")}`);
+  }
+
   for (const kase of sample.cases) {
     caseCount += 1;
     const manifest = relative(REPO_ROOT, join(kase.dir, "case.yaml"));

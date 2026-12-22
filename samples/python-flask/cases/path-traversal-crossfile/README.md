@@ -23,13 +23,13 @@ Detecting it requires modelling the framework as a taint source and following th
 
 ## What measuring it revealed
 
-Not detected, at either end.
+CodeQL and Opengrep report the `open` call, and nothing reports the source.
+Semgrep OSS reports neither end.
 
-This is the same wall the PHP SSRF case hits, in the language with the best free tool coverage in the repository.
 `os.path.join` with a variable is an extremely common and mostly benign shape, so a rule that flags it unconditionally would be unusable.
 Reporting it correctly means knowing the value is attacker controlled, and that is cross-file taint analysis.
 
-The result is worth stating plainly: level 4 is where free tooling stops, and it is not a PHP problem.
+Both also report `src/safe/files.py`, whose containment check they do not read.
 
 ## The safe counterpart
 

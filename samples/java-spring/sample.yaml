@@ -18,6 +18,16 @@ tools:
   # It still finds Log4Shell, which the pom.xml pins, and leaves out the advisories of the transitive dependencies only the parent brings in.
   trivy:
     - --offline-scan
+  osv-scanner:
+    # Reads the pom.xml alone, as Trivy does with --offline-scan, so that both answer the same question.
+    - --no-resolve
+  semgrep-custom:
+    - --config=.semgrep/rules.yaml
+  opengrep:
+    - --config=.semgrep/rules.yaml
+    - --enable-interfile
+    # Opengrep resolves an import from the project root, the git repository by default, where the modules of the sample are not found.
+    - --project-root=src
   codeql:
     - codeql/java-queries:codeql-suites/java-security-extended.qls
   semgrep-community:

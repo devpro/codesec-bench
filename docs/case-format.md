@@ -75,13 +75,18 @@ Field       | Required | Meaning
 
 ### `safe` entries
 
-Field     | Required | Meaning
-----------|----------|-----------------------------------------------------------
-`file`    | yes      | Path relative to the sample root
-`lines`   | no       | `[start, end]`, defaults to the whole file
-`note`    | no       | What makes this variant correct
+Field   | Required | Meaning
+--------|----------|-------------------------------------------
+`file`  | yes      | Path relative to the sample root
+`lines` | no       | `[start, end]`, defaults to the whole file
+`note`  | no       | What makes this variant correct
 
 Any tool result landing in a `safe` range is a false positive for that case.
+
+## Tools of a sample
+
+`sample.yaml` maps each tool to its arguments, and a tool absent from the map is skipped.
+`task validate` rejects a name that is not in the `TOOLS` of `Taskfile.yml`, because a typo would be a silent skip.
 
 ## Line numbers drift
 

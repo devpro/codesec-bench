@@ -17,6 +17,15 @@ scan_roots:
 # The community tier is measured at its best rather than at its narrowest.
 tools:
   trivy: []
+  osv-scanner: []
+  semgrep-custom:
+    - --config=.semgrep/rules.yaml
+  opengrep:
+    - --config=.semgrep/rules.yaml
+    - --enable-interfile
+    # Opengrep resolves an import from the project root, the git repository by default, where the modules of the sample are not found.
+    - --project-root=src
+  sonarqube: []
   codeql:
     - codeql/python-queries:codeql-suites/python-security-extended.qls
   semgrep-community:

@@ -1,0 +1,64 @@
+name: Container scan
+
+on:
+  # starts only by hand, because it runs a third-party image, which is always a deliberate choice
+  workflow_dispatch: {}
+
+concurrency:
+  group: container-scan-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  container-scan:
+    name: Run ${{ matrix.tool }} in an isolated Docker daemon
+    # needs a Docker daemon deleted after the job: the one of the virtual machine on GitHub, or the one .istarci.yml gives the job in a local run
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # only for a tool published as an image alone, pinned by digest
+          # analyzer of the free tier of GitLab: the Semgrep engine with the rules GitLab maintains, which no registry pack holds
+          - tool: gitlab-semgrep
+            image: registry.gitlab.com/security-products/semgrep:6.48.0@sha256:f83b4fc9f6aedf017b1ac9f062a7905cd9d8957eeb4ab1f1578e0cc13e5a54c6
+    steps:
+      - name: Clone repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      # the container gets the samples read-only, no network, no capability and no credential, so that it can only write its report
+      - name: Scan the samples
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          # writable by any user, because root without capabilities cannot write in the directory of another user
+          install -d -m 0777 report/container
+          docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges \
+            --volume "${PWD}/samples:/code/samples:ro" --volume "${PWD}/report/container:/output" \
+            --env ANALYZER_TARGET_DIR=/code --env ANALYZER_ARTIFACT_DIR=/output --env SEARCH_MAX_DEPTH=20 \
+            "$IMAGE" /analyzer run
+      - name: Score the report
+        env:
+          TOOL: ${{ matrix.tool }}
+        run: |
+          node scripts/import_gitlab_sast.mjs report/container/gl-sast-report.json "$TOOL"
+          node scripts/score.mjs
+          node scripts/render_summary.mjs
+          cat report/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: report-${{ matrix.tool }}
+          path: report/

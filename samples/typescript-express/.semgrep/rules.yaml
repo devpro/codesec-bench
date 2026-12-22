@@ -1,0 +1,40 @@
+# Taint rules of the sample, run by Semgrep (semgrep-custom) and by Opengrep with cross-file analysis (opengrep).
+# They name the sources and the sinks of the frameworks, never the functions of the sample, so that they measure the engine and not knowledge of the code.
+# interfile is read by Opengrep with --enable-interfile, and ignored by Semgrep OSS.
+rules:
+  - id: express-request-to-http-client
+    mode: taint
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: Request data reaches the URL of an outbound request.
+    metadata:
+      cwe: "CWE-918: Server-Side Request Forgery (SSRF)"
+    options:
+      interfile: true
+    pattern-sources: &express-sources
+      - patterns:
+          - pattern-inside: |
+              $APP.$ROUTE($PATH, ..., ($REQ: $TYPE, ...) => { ... })
+          - pattern-either:
+              - pattern: $REQ.query
+              - pattern: $REQ.body
+              - pattern: $REQ.params
+    pattern-sinks:
+      - patterns:
+          - pattern: fetch($URL, ...)
+          - focus-metavariable: $URL
+
+  - id: express-request-to-html
+    mode: taint
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: Request data reaches an HTML template without escaping.
+    metadata:
+      cwe: "CWE-79: Cross-site Scripting"
+    options:
+      interfile: true
+    pattern-sources: *express-sources
+    pattern-sinks:
+      - patterns:
+          - pattern: "`...${$VALUE}...`"
+          - pattern-regex: "`\\s*<[a-zA-Z!]"

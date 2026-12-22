@@ -24,9 +24,10 @@ Run `task report` to see which tools find these cases, as in the [example run](.
 
 The result on this sample is the clearest demonstration of the ladder in the repository.
 Semgrep community rules detect levels 1 and 2, half of level 3, and nothing at levels 4 or 5.
+CodeQL and Opengrep, which follow a value across files, report the end of the flow at both.
 
 Detection tracks the analysis capability required, not the severity of the bug.
-The two undetected cases are a path traversal and a traversal guard that does not hold, both of which are more dangerous than the hardcoded token that every tool reports.
+The two cases the community rules miss are a path traversal and a traversal guard that does not hold, both of which are more dangerous than the hardcoded token that every tool reports.
 
 Level 3 splits in a revealing way.
 `subprocess.run(..., shell=True)` is reported, because `shell=True` is a syntactic pattern.
@@ -58,8 +59,7 @@ task scan:sample SAMPLE=python-flask
 task score
 ```
 
-Bandit is configured for this sample but is not currently installed, so it has no column.
-Install it with `pipx install bandit` to add one.
+The tools are installed as [docs/tool-notes.md](../../docs/tool-notes.md#installing-the-tools) describes.
 
 ## Running the app
 

@@ -18,6 +18,8 @@
 #   codeql              CodeQL CLI, database create then analyze
 #   bandit              Bandit, Python only
 #   trivy               Trivy, dependency scanning
+#   osv-scanner         OSV-Scanner, dependency scanning with the OSV database
+#   sonarqube           SonarQube server of SONAR_HOST_URL, with the token of SONAR_TOKEN
 #
 set -euo pipefail
 
@@ -144,9 +146,34 @@ case "${TOOL}" in
       --format sarif --output "${TMP}" --quiet .
     ;;
 
+  osv-scanner)
+    require osv-scanner
+    # Reads the manifests and lock files at the sample root, as Trivy does.
+    # --no-ignore reads a sample whatever .gitignore says, because a skipped manifest looks like a clean one.
+    run osv-scanner scan source ${ARGS} --no-ignore --verbosity error --format sarif --output-file "${TMP}" .
+    ;;
+
+  sonarqube)
+    # A server is not a binary: without one named, the scanner would send the code to SonarCloud.
+    if [ -z "${SONAR_HOST_URL:-}" ] || [ -z "${SONAR_TOKEN:-}" ]; then
+      echo "    SONAR_HOST_URL and SONAR_TOKEN are not set, skipping. See docs/tool-notes.md" >&2
+      exit 0
+    fi
+    SONAR_KEY="codesec-bench-${SAMPLE}"
+    SONAR_WORK="${SAMPLE_DIR}/.scannerwork"
+    rm -rf "${SONAR_WORK}"
+    run "${REPO_ROOT}/node_modules/.bin/sonar-scanner-npm" \
+      -Dsonar.projectKey="${SONAR_KEY}" -Dsonar.projectName="${SONAR_KEY}" \
+      -Dsonar.sources="${ROOTS// /,}" -Dsonar.working.directory="${SONAR_WORK}" -Dsonar.scm.disabled=true ${ARGS}
+    if [ "${RUN_STATUS}" -eq 0 ]; then
+      run node "${REPO_ROOT}/scripts/import_sonarqube.mjs" "${SONAR_KEY}" "${SONAR_WORK}/report-task.txt" "${TMP}"
+    fi
+    rm -rf "${SONAR_WORK}"
+    ;;
+
   *)
     echo "Unknown tool: ${TOOL}" >&2
-    echo "Known tools: semgrep-community semgrep-custom opengrep codeql trivy bandit" >&2
+    echo "Known tools: the TOOLS of Taskfile.yml" >&2
     exit 1
     ;;
 esac
@@ -172,12 +199,15 @@ fi
 # For the community packs that is over a megabyte of metadata behind zero results, rewritten on every rescan, which would bloat the history for no analytical gain.
 # Pruning to the referenced rules keeps every finding, the driver version and the CWE metadata that scoring reads.
 # ruleIndex is dropped along with it, since the indices no longer address the pruned array and scoring matches on ruleId.
-jq '
+# The path of the sample is removed everywhere, because OSV-Scanner writes absolute ones, which name a directory of the machine.
+jq --arg root "${SAMPLE_DIR}/" '
   .runs |= map(
     ((.results // []) | map(.ruleId) | unique) as $used
     | .tool.driver.rules = ((.tool.driver.rules // []) | map(select(.id as $id | $used | index($id))))
     | .results = ((.results // []) | map(del(.ruleIndex)))
+    | del(.artifacts)
   )
+  | walk(if type == "string" then split("file://" + $root) | join("") | split($root) | join("") else . end)
 ' "${TMP}" > "${OUT}"
 rm -f "${TMP}"
 

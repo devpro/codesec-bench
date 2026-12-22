@@ -1,0 +1,58 @@
+# Taint rules of the sample, run by Semgrep (semgrep-custom) and by Opengrep with cross-file analysis (opengrep).
+# They name the sources and the sinks of the frameworks, never the functions of the sample, so that they measure the engine and not knowledge of the code.
+# interfile is read by Opengrep with --enable-interfile, and ignored by Semgrep OSS.
+rules:
+  - id: spring-request-to-sql
+    mode: taint
+    languages: [java]
+    severity: ERROR
+    message: Request data reaches the text of a SQL statement.
+    metadata:
+      cwe: "CWE-89: SQL Injection"
+    options:
+      interfile: true
+    pattern-sources: &spring-sources
+      - patterns:
+          - pattern-either:
+              - pattern-inside: $RET $METHOD(..., @RequestParam $TYPE $VALUE, ...) { ... }
+              - pattern-inside: $RET $METHOD(..., @RequestParam $TYPE $VALUE, ...) throws $EXCEPTION { ... }
+              - pattern-inside: $RET $METHOD(..., @RequestBody $TYPE $VALUE, ...) { ... }
+              - pattern-inside: $RET $METHOD(..., @RequestBody $TYPE $VALUE, ...) throws $EXCEPTION { ... }
+          - focus-metavariable: $VALUE
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: (java.sql.Statement $STATEMENT).executeQuery($SQL)
+              - pattern: (java.sql.Statement $STATEMENT).execute($SQL)
+              - pattern: (java.sql.Connection $CONNECTION).prepareStatement($SQL, ...)
+          - focus-metavariable: $SQL
+
+  - id: spring-request-to-http-client
+    mode: taint
+    languages: [java]
+    severity: ERROR
+    message: Request data reaches the URL of an outbound request.
+    metadata:
+      cwe: "CWE-918: Server-Side Request Forgery (SSRF)"
+    options:
+      interfile: true
+    pattern-sources: *spring-sources
+    pattern-sinks:
+      - patterns:
+          - pattern: java.net.http.HttpRequest.newBuilder(). ... .uri($URL)
+          - focus-metavariable: $URL
+
+  - id: spring-request-to-xml-parser
+    mode: taint
+    languages: [java]
+    severity: ERROR
+    message: Request data reaches an XML parser.
+    metadata:
+      cwe: "CWE-611: XML External Entity Reference"
+    options:
+      interfile: true
+    pattern-sources: *spring-sources
+    pattern-sinks:
+      - patterns:
+          - pattern: (javax.xml.parsers.DocumentBuilder $BUILDER).parse($DOCUMENT, ...)
+          - focus-metavariable: $DOCUMENT

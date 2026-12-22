@@ -38,18 +38,18 @@ The summary is in `report/summary.md`, which is not committed.
 
 ## Adding a tool
 
-Add a branch to `scripts/run_scan.sh` and the name to `TOOLS` in `Taskfile.yml`.
+Add a branch to `scripts/run_scan.sh`, the name to `TOOLS` in `Taskfile.yml`, and the tool to the `sample.yaml` of each sample it reads.
+`npm test` tests the harness.
 
 Requirements:
 
 - It is invoked as a **locally installed binary**.
-  Third party container images are not used in this repository, for any purpose.
+  A tool published only as an image is an entry of the matrix in [container-scan.yml](.github/workflows/container-scan.yml), pinned by digest, and never runs on a workstation outside its job.
   Add the install command to [docs/tool-notes.md](docs/tool-notes.md).
 - It emits SARIF, including a driver version, since that version is what ties a committed result to what produced it.
 - It exits through `|| true`, because a scanner that finds nothing and a scanner that crashes both need to be distinguishable from the presence of the output file.
 
-A tool with no local install path is left unwired.
-Make the branch fail with an explanation and record it in [docs/backlog.md](docs/backlog.md), rather than reaching for an image as a workaround.
+A tool that fits neither is left unwired, and recorded in [docs/backlog.md](docs/backlog.md).
 
 ## Difficulty grading
 
@@ -71,3 +71,4 @@ Python appears solely as sample code to be scanned, never as tooling.
 
 [IstarCI](https://github.com/devpro/istarci) runs the GitHub Actions pipeline in Docker before the push.
 `istarci add` and `istarci install-hook` set it up for this repository.
+`.istarci.yml` gives the scan the SonarQube of the machine, and the [container scan](docs/platforms.md#container-scan) a Docker daemon of its own.

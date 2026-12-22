@@ -6,38 +6,36 @@ The handlers in `src/app.ts` are the taint sources.
 The defects live in the modules those handlers call, so the flows are genuinely cross-file.
 
 This sample exists to answer one question the other two leave open.
-`php-symfony` misses its cross-file SSRF, and PHP has weak tool support, so the miss could plausibly be blamed on the ecosystem.
-This sample plants **the same CWE-918 defect** in TypeScript, which has strong support, and it is missed there too.
+Community rules miss the cross-file SSRF of `php-symfony`, and PHP has weak tool support, so the miss could plausibly be blamed on the ecosystem.
+This sample plants **the same CWE-918 defect** in TypeScript, which has strong support.
 
 ## Cases
 
-Case                                                            | Difficulty                 | CWE              | Requires
-----------------------------------------------------------------|----------------------------|------------------|-----------------------------
-[weak-hash-and-secret](cases/weak-hash-and-secret/)             | 1 syntax                   | CWE-327, CWE-798 | Nothing, single expressions
-[reflected-xss](cases/reflected-xss/)                           | 2 intra-procedural         | CWE-79           | Dataflow inside one function
-[prototype-pollution-merge](cases/prototype-pollution-merge/)   | 3 cross-function           | CWE-1321         | A recursive call
-[ssrf-crossfile](cases/ssrf-crossfile/)                         | 4 cross-file               | CWE-918          | A call into another module
-[ssrf-allowlist-bypass](cases/ssrf-allowlist-bypass/)           | 5 framework or sanitizer   | CWE-918          | Judging a guard inadequate
+Case                                                          | Difficulty               | CWE              | Requires
+--------------------------------------------------------------|--------------------------|------------------|-----------------------------
+[weak-hash-and-secret](cases/weak-hash-and-secret/)           | 1 syntax                 | CWE-327, CWE-798 | Nothing, single expressions
+[reflected-xss](cases/reflected-xss/)                         | 2 intra-procedural       | CWE-79           | Dataflow inside one function
+[prototype-pollution-merge](cases/prototype-pollution-merge/) | 3 cross-function         | CWE-1321         | A recursive call
+[ssrf-crossfile](cases/ssrf-crossfile/)                       | 4 cross-file             | CWE-918          | A call into another module
+[ssrf-allowlist-bypass](cases/ssrf-allowlist-bypass/)         | 5 framework or sanitizer | CWE-918          | Judging a guard inadequate
 
 Run `task report` to see which tools find these cases, as in the [example run](../../README.md#example-run).
 
 ## What this sample shows
 
-One of eight expected findings is detected: the MD5 call.
-
-That is the weakest result in the repository, in the best supported language, which is worth sitting with.
+Semgrep community rules detect one expected finding of the source code: the MD5 call.
 Two conclusions replicate across samples rather than resting on a single measurement:
 
 **The cross-file SSRF wall is not a PHP problem.**
-The same CWE-918 flow is missed in PHP and in TypeScript.
-Level 4 is where free tooling stops, regardless of ecosystem.
+Community rules miss the same CWE-918 flow in PHP and in TypeScript, while CodeQL and Opengrep report its end here.
+Level 4 separates the engines, not the ecosystems.
 
 **Secret detection keys on vendor prefixes, not on variables.**
 `JWT_SIGNING_SECRET = "s3cr3t-jwt-signing-key-do-not-share"` is not reported here, exactly as `DATABASE_PASSWORD` is not reported in the Python sample.
 In both cases a token with a recognisable vendor prefix on a nearby line *is* reported.
 
 The level 2 miss is also notable.
-Reflected XSS through a template literal is not detected, although the equivalent string concatenation is a heavily covered pattern.
+Reflected XSS through a template literal is detected by the taint rule of the sample alone, with Opengrep, although the equivalent string concatenation is a heavily covered pattern.
 Template interpolation is syntax rather than an operator, which appears to put it out of reach of the rules that cover the concatenation form.
 
 ## The false positive

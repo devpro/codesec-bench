@@ -28,10 +28,9 @@ Detecting it requires modelling the framework as a taint source and following th
 The PHP sample misses the same flow, and PHP has genuinely weak free tool support, so that miss could be blamed on the ecosystem rather than on the analysis.
 
 Planting the identical CWE in TypeScript removes that explanation.
-TypeScript has the best free tool coverage in this repository, and the flow is missed here too, at both the source and the sink.
+CodeQL and Opengrep report the `fetch` call here, and Semgrep OSS reports neither end.
 
-**Level 4 is where free tooling stops, and it is not an ecosystem problem.**
-That statement now rests on two independent measurements rather than one.
+**Level 4 separates the engines, not the ecosystems.**
 
 ## The safe counterpart
 

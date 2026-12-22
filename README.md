@@ -11,15 +11,18 @@ That pair is what separates dataflow analysis from pattern matching, and it is w
 
 ## Tools
 
-Tool                  | Version | Reads                                    | Installed from
-----------------------|---------|------------------------------------------|-----------------------------------------------
-Semgrep OSS           | 1.180.0 | Every sample, community packs and rules  | PyPI, hashes in `tools/requirements.txt`
-Opengrep              | 1.30.2  | The samples with custom rules            | GitHub release, SHA256 pinned
-CodeQL                | 2.27.2  | Every sample but PHP                     | CodeQL bundle, checksum file of the release
-Trivy                 | 0.76.0  | Dependencies, lock files                 | GitHub release, checksums file of the release
-Bandit                | 1.9.4   | Python                                   | PyPI, hashes in `tools/requirements.txt`
+Tool        | Version | Reads                                     | Installed from
+------------|---------|-------------------------------------------|----------------------------------------------
+Semgrep OSS | 1.190.0 | Every sample, community packs and rules   | PyPI, hashes in `tools/requirements.txt`
+Opengrep    | 2.2.0   | Every sample, same rules, across files    | GitHub release, SHA256 pinned
+CodeQL      | 2.27.7  | Every sample but PHP                      | CodeQL bundle, checksum file of the release
+Trivy       | 0.77.0  | Dependencies, lock files                  | GitHub release, checksums file of the release
+OSV-Scanner | 2.8.0   | Dependencies, lock files                  | GitHub release, checksums file of the release
+Bandit      | 1.9.4   | Python                                    | PyPI, hashes in `tools/requirements.txt`
+SonarQube   | Server  | PHP, Python, TypeScript, not measured yet | Scanner from npm, server of `SONAR_HOST_URL`
 
 Each one runs as a local binary, checked against a SHA256 before it runs, never as a third party container image.
+A tool published only as an image runs in [a workflow of its own](docs/platforms.md#container-scan), in a Docker daemon deleted with the job.
 The commands are in [docs/tool-notes.md](docs/tool-notes.md#installing-the-tools), and the pipeline installs the same versions.
 
 ## Run it
@@ -37,30 +40,35 @@ The SARIF of every scan and `report/summary.md` land in `report/`, which is not 
 
 ## Example run
 
-A run of the pipeline on 2026-10-22, with the versions of the table above.
+A local run of 2026-12-22, with the versions of the table above.
 A cell is the expected findings a tool detected in a sample, out of all of them, and false positives are findings in the safe counterpart of a case.
 
 Tool              | Version | dotnet-aspnet | java-spring | php-symfony | python-flask | typescript-express | False positives
 ------------------|---------|---------------|-------------|-------------|--------------|--------------------|----------------
 bandit            | 1.9.4   | not run       | not run     | not run     | 4/11         | not run            | 2
-codeql            | 2.27.2  | 2/11          | 5/11        | not run     | 4/11         | 4/10               | 8
-opengrep          | 1.30.2  | not run       | not run     | 3/5         | not run      | not run            | 1
-semgrep-community | 1.180.0 | 2/11          | 3/11        | 0/5         | 3/11         | 1/10               | 2
-semgrep-custom    | 1.180.0 | not run       | not run     | 3/5         | not run      | not run            | 1
-trivy             | 0.76.0  | 1/11          | 1/11        | not run     | 1/11         | 2/10               | 0
+codeql            | 2.27.7  | 2/11          | 5/11        | not run     | 4/11         | 4/10               | 7
+opengrep          | 2.2.0   | 4/11          | 4/11        | 5/10        | 4/11         | 3/10               | 11
+osv-scanner       | 2.8.0   | 1/11          | 1/11        | 1/10        | 1/11         | 2/10               | 0
+semgrep-community | 1.190.0 | 2/11          | 3/11        | 0/10        | 3/11         | 1/10               | 3
+semgrep-custom    | 1.190.0 | 0/11          | 0/11        | 5/10        | 0/11         | 0/10               | 3
+trivy             | 0.77.0  | 1/11          | 1/11        | 1/10        | 1/11         | 2/10               | 0
 
 What this run shows:
 
-- Across files (level 4 of the [difficulty ladder](docs/methodology.md)), CodeQL reports where 3 of the 4 flows it can read end, in Java, Python and TypeScript, and never where they start.
-- Behind a guard (level 5), CodeQL reports the guarded call in all four languages it reads, but judges the guard itself only once, in TypeScript, and it reports 8 findings in safe counterparts.
+- Across files (level 4 of the [difficulty ladder](docs/methodology.md)), Opengrep reports where the flow ends in all five languages, CodeQL in 3 of the 4 it reads, and no tool where it starts.
+- `opengrep` and `semgrep-custom` run the same rules: following a value across files is what separates 20 detections from 5.
+- Behind a guard (level 5), Opengrep reports the guarded call in all five languages, and the correct guard of each counterpart too: it follows the value and does not judge the guard.
+  Only CodeQL names a guard that does not hold, once, in TypeScript.
 - Semgrep and CodeQL report a SQL injection at the call running the query, never at the line building it, where Bandit flags the f-string building it.
 - Bandit finds both Python secrets by the names of their variables, Semgrep only the token with a vendor prefix, and no tool the password of the .NET connection string, the Java signing key nor the TypeScript JWT secret.
 
 ## Samples
 
+Each sample also carries a case of vulnerable dependencies, which is not in the count of its cases.
+
 Sample                                            | Stack                     | Cases | Ladder levels
 --------------------------------------------------|---------------------------|-------|--------------
-[php-symfony](samples/php-symfony/)               | PHP 8.3, Symfony 7.4      | 3     | 1, 2, 4
+[php-symfony](samples/php-symfony/)               | PHP 8.3, Symfony 7.4      | 5     | 1 to 5
 [python-flask](samples/python-flask/)             | Python 3.12, Flask 3      | 5     | 1 to 5
 [typescript-express](samples/typescript-express/) | TypeScript 5.6, Express 4 | 5     | 1 to 5
 [java-spring](samples/java-spring/)               | Java 21, Spring Boot 3    | 5     | 1 to 5

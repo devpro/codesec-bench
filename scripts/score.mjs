@@ -27,6 +27,10 @@ const identifierMatch = (expectation, finding) =>
     ? intersects(finding.advisories ?? [], expectation.advisory)
     : intersects(finding.cwe, expectation.cwe);
 
+// A finding without a line says which file and which advisory, so only the advisory can tie it to an expectation.
+const fits = (expectation, finding) =>
+  matchesLocation(expectation, finding.file, finding.line) && (finding.line !== null || identifierMatch(expectation, finding));
+
 /**
  * Assign findings to expectations, one to one, across every case in the sample.
  *
@@ -42,12 +46,12 @@ function assignFindings(cases, findings) {
 
   expectations.forEach((expectation, expectationIndex) => {
     findings.forEach((finding, findingIndex) => {
-      if (!matchesLocation(expectation, finding.file, finding.line)) return;
+      if (!fits(expectation, finding)) return;
       candidates.push({
         expectationIndex,
         findingIndex,
         cweMatch: identifierMatch(expectation, finding),
-        distance: Math.abs(finding.line - expectation.line),
+        distance: finding.line === null ? 0 : Math.abs(finding.line - expectation.line),
       });
     });
   });
@@ -130,7 +134,7 @@ function scoreSample(sample) {
     const accounted = new Set();
     for (const kase of sample.cases) {
       for (const finding of findings) {
-        const onExpectation = kase.expected.some((e) => matchesLocation(e, finding.file, finding.line));
+        const onExpectation = kase.expected.some((e) => fits(e, finding));
         const onSafe = kase.safe.some((s) => safeContains(s, finding.file, finding.line));
         if (onExpectation || onSafe) accounted.add(`${finding.ruleId}|${finding.file}|${finding.line}`);
       }

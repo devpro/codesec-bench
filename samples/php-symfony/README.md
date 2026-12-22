@@ -1,17 +1,19 @@
 # php-symfony
 
-A minimal Symfony 7.4 application wrapping an outbound HTTP client, carrying three planted cases.
+A minimal Symfony 7.4 application wrapping an outbound HTTP client, carrying five planted cases, one at each level of the difficulty ladder, and a vulnerable dependency.
 
 The service reads credentials from environment variables and forwards GET requests to an external API.
 A controller exposes it, passing a query parameter straight through, which extends the attack surface to the network layer.
 
 ## Cases
 
-Case                                                    | Difficulty | CWE
---------------------------------------------------------|------------|------------------
-[ssrf-crossfile](cases/ssrf-crossfile/)                 | 4          | CWE-918
-[sensitive-data-in-logs](cases/sensitive-data-in-logs/) | 2          | CWE-532, CWE-209
-[broad-exception-catch](cases/broad-exception-catch/)   | 1          | CWE-396
+Case                                                        | Difficulty | CWE
+------------------------------------------------------------|------------|------------------
+[broad-exception-catch](cases/broad-exception-catch/)       | 1          | CWE-396
+[sensitive-data-in-logs](cases/sensitive-data-in-logs/)     | 2          | CWE-532, CWE-209
+[command-injection-helper](cases/command-injection-helper/) | 3          | CWE-78
+[ssrf-crossfile](cases/ssrf-crossfile/)                     | 4          | CWE-918
+[url-filter-guard](cases/url-filter-guard/)                 | 5          | CWE-918
 
 Run `task report` to see which tools find these cases, as in the [example run](../../README.md#example-run).
 Tool specific limitations found while measuring this sample are in [docs/tool-notes.md](../../docs/tool-notes.md).
@@ -24,10 +26,14 @@ Symfony's HTTP client verifies peers by default, so there was no defect to detec
 ```text
 src/
   Controller/ApiController.php    # taint source, vulnerable
+  Controller/ReportController.php   # command injection across two methods
+  Controller/WebhookController.php  # guard that does not hold
   Service/ApiClient.php           # taint sink, vulnerable
   Safe/SafeApiController.php      # safe counterpart
   Safe/SafeApiClient.php          # safe counterpart
-.semgrep/rules.yaml               # custom rules, measured as semgrep-custom
+  Safe/SafeReportController.php   # safe counterpart
+  Safe/SafeWebhookController.php  # safe counterpart
+.semgrep/rules.yaml               # custom rules, measured as semgrep-custom and opengrep
 cases/                            # case manifests and their documentation
 ```
 
@@ -76,6 +82,9 @@ Optionally the Symfony CLI, which loads `.env` and handles routing without extra
 curl -1sLf 'https://dl.cloudsmith.io/public/symfony/stable/setup.deb.sh' | sudo -E bash
 sudo apt install symfony-cli
 ```
+
+> [!WARNING]
+> `composer.lock` pins a vulnerable Guzzle on purpose, and Composer refuses to resolve it again unless `COMPOSER_NO_SECURITY_BLOCKING=1` is set.
 
 ## Running the app
 

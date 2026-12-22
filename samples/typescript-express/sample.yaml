@@ -15,6 +15,15 @@ scan_roots:
 # The community column is configured at its broadest, so that a miss cannot be blamed on rule selection.
 tools:
   trivy: []
+  osv-scanner: []
+  semgrep-custom:
+    - --config=.semgrep/rules.yaml
+  opengrep:
+    - --config=.semgrep/rules.yaml
+    - --enable-interfile
+    # Opengrep resolves an import from the project root, the git repository by default, where the modules of the sample are not found.
+    - --project-root=src
+  sonarqube: []
   codeql:
     - codeql/javascript-queries:codeql-suites/javascript-security-extended.qls
   semgrep-community:
