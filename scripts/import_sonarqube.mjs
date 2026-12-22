@@ -73,9 +73,11 @@ const found = [
 
 const rules = [];
 for (const id of [...new Set(found.map((finding) => finding.rule))].sort()) {
-  const { rule } = await get("/api/rules/show", { key: id });
-  const cwe = (rule.securityStandards ?? []).filter((standard) => standard.startsWith("cwe:"));
-  rules.push({ id, properties: { tags: cwe } });
+  // Community leaves the standards out of api/rules/show, and gives them as a facet of the search only.
+  const { facets } = await get("/api/rules/search", { rule_key: id, facets: "cwe", ps: 1 });
+  const facet = facets?.find(({ property }) => property === "cwe");
+  if (!facet) throw new Error(`SonarQube gave no CWE facet for ${id}, so its findings cannot be scored`);
+  rules.push({ id, properties: { tags: facet.values.filter(({ val }) => /^\d+$/.test(val)).map(({ val }) => `cwe:${val}`) } });
 }
 
 const { version } = await get("/api/system/status");

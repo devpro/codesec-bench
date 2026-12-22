@@ -66,8 +66,8 @@ test("a tool name the runner does not know fails the validation", async (t) => {
 });
 
 /** Answers as the API of SonarQube does, with one issue, one hotspot and their rules. */
-async function sonarqube(t, { hotspotsStatus = 200, taskStatus = "SUCCESS" } = {}) {
-  const rules = { "python:S2077": ["cwe:89"], "python:S4790": ["cwe:328"] };
+async function sonarqube(t, { hotspotsStatus = 200, taskStatus = "SUCCESS", cweFacet = true } = {}) {
+  const rules = { "python:S2077": ["89"], "python:S4790": ["328", "unknown"] };
   const server = createServer((request, response) => {
     const url = new URL(request.url, "http://localhost");
     const answer = (body, status = 200) => response.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(body));
@@ -79,7 +79,11 @@ async function sonarqube(t, { hotspotsStatus = 200, taskStatus = "SUCCESS" } = {
       case "/api/hotspots/search":
         if (url.searchParams.get("project") !== "key") return answer({ errors: [{ msg: "a project is required" }] }, 400);
         return answer({ paging: { total: 1 }, hotspots: [{ ruleKey: "python:S4790", component: "key:src/a.py", line: 3, message: "hash" }] }, hotspotsStatus);
-      case "/api/rules/show": return answer({ rule: { securityStandards: rules[url.searchParams.get("key")] } });
+      case "/api/rules/show": return answer({ rule: { key: url.searchParams.get("key") } });
+      case "/api/rules/search": {
+        const values = rules[url.searchParams.get("rule_key")].map((val) => ({ val, count: 1 }));
+        return answer({ total: 1, facets: cweFacet && url.searchParams.get("facets") === "cwe" ? [{ property: "cwe", values }] : [] });
+      }
       default: return answer({}, 404);
     }
   });
@@ -113,4 +117,8 @@ test("hotspots the token cannot read are said, and never silently left out", asy
 
 test("an analysis SonarQube failed to process is an error", async (t) => {
   await assert.rejects(sonarqube(t, { taskStatus: "FAILED" }), /FAILED/);
+});
+
+test("a server that does not give the CWE of a rule is an error, and never a missed finding", async (t) => {
+  await assert.rejects(sonarqube(t, { cweFacet: false }), /no CWE facet/);
 });
