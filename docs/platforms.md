@@ -134,7 +134,16 @@ checks:
 istarci run --workflow container-scan.yml
 ```
 
-It is not measured yet.
+### Result
+
+Measured on 6.48.0: 7 of the 53 expectations and 3 false positives, against 9 and 3 for the community packs of Semgrep.
+
+- It detects the PHP `shell_exec`, where the community packs detect nothing in PHP, and reports its safe counterpart too.
+- It detects nothing above level 3 of the [difficulty ladder](methodology.md).
+- In TypeScript, its Express rule reports five responses as cross-site scripting, two of them in the safe counterpart.
+  One sends the planted defect, which the case expects where the HTML is built, in another file.
+
+The analyzer ignores `ANALYZER_ARTIFACT_DIR` and writes its report in the directory it scans, so the report directory is mounted as that one.
 
 ## Other platform features worth using
 

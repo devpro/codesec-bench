@@ -41,12 +41,14 @@ The SARIF of every scan and `report/summary.md` land in `report/`, which is not 
 ## Example run
 
 A run of IstarCI of 2026-12-22, with the versions of the table above.
+The `gitlab-semgrep` row comes from the [container scan](docs/platforms.md#container-scan) of the same day.
 A cell is the expected findings a tool detected in a sample, out of all of them, and false positives are findings in the safe counterpart of a case.
 
 Tool              | Version | dotnet-aspnet | java-spring | php-symfony | python-flask | typescript-express | False positives
 ------------------|---------|---------------|-------------|-------------|--------------|--------------------|----------------
 bandit            | 1.9.4   | not run       | not run     | not run     | 4/11         | not run            | 2
 codeql            | 2.27.7  | 2/11          | 5/11        | not run     | 4/11         | 4/10               | 7
+gitlab-semgrep    | 6.48.0  | 1/11          | 3/11        | 1/10        | 2/11         | 0/10               | 3
 opengrep          | 2.2.0   | 4/11          | 4/11        | 5/10        | 4/11         | 3/10               | 11
 osv-scanner       | 2.8.0   | 1/11          | 1/11        | 1/10        | 1/11         | 2/10               | 0
 semgrep-community | 1.190.0 | 2/11          | 3/11        | 0/10        | 3/11         | 1/10               | 3

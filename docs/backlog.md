@@ -6,7 +6,6 @@ Known gaps and planned work.
 
 - **SonarQube** is measured for PHP, Python and TypeScript only.
   Java needs compiled classes, and C# the scanner that drives the build.
-- **The container scan** is wired with the Semgrep analyzer of GitLab, and not yet measured, see [platforms.md](platforms.md#container-scan).
 - **GitLab Advanced SAST** is wired in `.gitlab-ci.yml` and not yet measured.
   It supports every language in the corpus, and is the direct comparison for the cross-file results of CodeQL and Opengrep.
 - **CodeQL** is measured at `security-extended`.
