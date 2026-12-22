@@ -24,7 +24,11 @@ async function get(path, parameters = {}) {
   const url = new URL(`${host.replace(/\/$/, "")}${path}`);
   for (const [key, value] of Object.entries(parameters)) url.searchParams.set(key, value);
   const response = await fetch(url, { headers: { authorization: `Bearer ${token}` } });
-  if (!response.ok) throw Object.assign(new Error(`SonarQube answered ${response.status} to ${path}`), { status: response.status });
+  if (!response.ok) {
+    // The status alone does not say which parameter a version of the server refuses.
+    const said = (await response.text()).slice(0, 500);
+    throw Object.assign(new Error(`SonarQube answered ${response.status} to ${path}: ${said}`), { status: response.status });
+  }
   return response.json();
 }
 
@@ -51,7 +55,7 @@ async function processed() {
 
 async function hotspots() {
   try {
-    return await getAll("/api/hotspots/search", "hotspots", { projectKey: project });
+    return await getAll("/api/hotspots/search", "hotspots", { project });
   } catch (error) {
     if (error.status !== 403) throw error;
     // An analysis token reads the issues and not the hotspots, and a missing finding must not look like a missed one.

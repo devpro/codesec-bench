@@ -76,7 +76,9 @@ async function sonarqube(t, { hotspotsStatus = 200, taskStatus = "SUCCESS" } = {
       case "/api/ce/task": return answer({ task: { status: taskStatus } });
       case "/api/system/status": return answer({ version: "26.12.0" });
       case "/api/issues/search": return answer({ paging: { total: 1 }, issues: [{ rule: "python:S2077", component: "key:src/db.py", line: 25, message: "sql" }] });
-      case "/api/hotspots/search": return answer({ paging: { total: 1 }, hotspots: [{ ruleKey: "python:S4790", component: "key:src/a.py", line: 3, message: "hash" }] }, hotspotsStatus);
+      case "/api/hotspots/search":
+        if (url.searchParams.get("project") !== "key") return answer({ errors: [{ msg: "a project is required" }] }, 400);
+        return answer({ paging: { total: 1 }, hotspots: [{ ruleKey: "python:S4790", component: "key:src/a.py", line: 3, message: "hash" }] }, hotspotsStatus);
       case "/api/rules/show": return answer({ rule: { securityStandards: rules[url.searchParams.get("key")] } });
       default: return answer({}, 404);
     }
