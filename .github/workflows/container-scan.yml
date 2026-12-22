@@ -44,9 +44,11 @@ jobs:
         run: |
           # writable by any user, because root without capabilities cannot write in the directory of another user
           install -d -m 0777 report/container
+          # mounts the report directory as the scanned one, because the analyzer writes its report there and ignores ANALYZER_ARTIFACT_DIR
+          install -d report/container/samples
           docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges \
-            --volume "${PWD}/samples:/code/samples:ro" --volume "${PWD}/report/container:/output" \
-            --env ANALYZER_TARGET_DIR=/code --env ANALYZER_ARTIFACT_DIR=/output --env SEARCH_MAX_DEPTH=20 \
+            --volume "${PWD}/report/container:/code" --volume "${PWD}/samples:/code/samples:ro" \
+            --env ANALYZER_TARGET_DIR=/code --env SEARCH_MAX_DEPTH=20 \
             "$IMAGE" /analyzer run
       - name: Score the report
         env:
