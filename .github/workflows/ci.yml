@@ -19,11 +19,11 @@ permissions:
 jobs:
   markup-lint:
     name: Markup
-    uses: devpro/github-workflow-parts/.github/workflows/reusable-markup-lint.yml@cab5721c896a7929bb84381a391df161e70facc9
+    uses: devpro/github-workflow-parts/.github/workflows/reusable-markup-lint.yml@f8c861d22ddc50a6e3775a596e9cd245d794b65d
 
   validate:
     name: Validate the cases
-    uses: devpro/github-workflow-parts/.github/workflows/reusable-node-quality.yml@cab5721c896a7929bb84381a391df161e70facc9
+    uses: devpro/github-workflow-parts/.github/workflows/reusable-node-quality.yml@f8c861d22ddc50a6e3775a596e9cd245d794b65d
     with:
       custom-tests: node scripts/validate_cases.mjs
       job-name: Validate the cases
@@ -45,20 +45,20 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Install Task
-        uses: devpro/github-workflow-parts/actions/task/setup@cab5721c896a7929bb84381a391df161e70facc9
+        uses: devpro/github-workflow-parts/actions/task/setup@f8c861d22ddc50a6e3775a596e9cd245d794b65d
       - name: Install Semgrep and Bandit
         run: |
           python3 -m venv "${RUNNER_TEMP}/venv"
           "${RUNNER_TEMP}/venv/bin/pip" install --quiet --require-hashes -r tools/requirements.txt
           echo "${RUNNER_TEMP}/venv/bin" >> "$GITHUB_PATH"
       - name: Install Opengrep
-        uses: devpro/github-workflow-parts/actions/opengrep/setup@cab5721c896a7929bb84381a391df161e70facc9
+        uses: devpro/github-workflow-parts/actions/opengrep/setup@f8c861d22ddc50a6e3775a596e9cd245d794b65d
         with:
           opengrep-version: "v2.2.0"
           opengrep-sha256: "c5c4eaa125fb86348107e90faedee4fb8dfcd69b02eede3d035a7dd798e73a74"
           opengrep-sha256-arm64: "135a399a546e555f386dec49fd66ccd4a569245d0e304b0109974c98d97470ca"
       - name: Install Trivy
-        uses: devpro/github-workflow-parts/actions/trivy/setup@cab5721c896a7929bb84381a391df161e70facc9
+        uses: devpro/github-workflow-parts/actions/trivy/setup@f8c861d22ddc50a6e3775a596e9cd245d794b65d
       - name: Install OSV-Scanner
         env:
           OSV_SCANNER_VERSION: "2.8.0"
@@ -71,7 +71,7 @@ jobs:
           install -m 0755 osv-scanner_linux_amd64 osv-scanner
           echo "${RUNNER_TEMP}/osv-scanner" >> "$GITHUB_PATH"
       - name: Install CodeQL
-        uses: devpro/github-workflow-parts/actions/codeql/setup@cab5721c896a7929bb84381a391df161e70facc9
+        uses: devpro/github-workflow-parts/actions/codeql/setup@f8c861d22ddc50a6e3775a596e9cd245d794b65d
         with:
           codeql-version: "2.27.7"
       - name: Scan and score
